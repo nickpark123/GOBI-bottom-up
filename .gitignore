@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Generated outputs (reproducible by rerunning the pipeline)
+figures/
+inference_outputs/
+inference_outputs_delayed/
+interpolation_results/
+processed_data/
+delta_outputs/
+surrogate_outputs/
+*.npz
+
+# Raw data — large; keep out of version control
+Time_series/
+
+# OS / editor
+.DS_Store
+.ipynb_checkpoints/
