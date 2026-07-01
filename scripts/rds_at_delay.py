@@ -30,7 +30,7 @@ for reg, (best_s, tr, tt) in FOCUS.items():
     csv = f"Time_series/zz PHILIPPINES_regions/timeseries_{reg}.csv"
     df = pd.read_csv(csv).drop(columns=DROP_COLS, errors="ignore")
     d = apply_raw_delay(df, tr, tt)
-    S, thr, names, pairs, t_fit = run_pipeline(d)
+    S, thr, names, pairs, t_fit, _ = run_pipeline(d)
     pi = pidx(names, pairs)
 
     months = t_fit[K_MIN:]

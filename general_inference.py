@@ -310,7 +310,7 @@ def _process_pair(y_norm, combo, target, dt, type_self, k_min):  # change: repla
 
 def run_bottomup(y_norm, pairs, dt, type_self, k_min=10):  
     # change: parallelizes over pairs instead of windows
-    results = Parallel(n_jobs=-1)(
+    results = Parallel(n_jobs=-1, prefer="threads")(
         delayed(_process_pair)(y_norm, combo, target, dt, type_self, k_min)
         for combo, target in pairs
     )

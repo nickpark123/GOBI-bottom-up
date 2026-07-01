@@ -66,39 +66,59 @@ def compute_rmse(y_true, y_pred):
 # ==============================
 # Callable API
 # ==============================
-def run(csv_path, time_interval, out_dir="interpolation_results"):  # change: removed overlapping_ratio and window_size_ori params
+def run(csv_path, time_interval, out_dir="interpolation_results",  # change: removed overlapping_ratio and window_size_ori params
+        force_method=None):
+    """
+    force_method: if given (e.g. "fourier_3", "gaussian_6", "spline", "linear"),
+    skip the 16-method selection loop and apply that method directly. Pass the
+    value returned by a prior real-data run to avoid redundant work in surrogates.
+    """
     t, y, var_names = load_data(csv_path)
     num_component = y.shape[1]
     t_fit = np.linspace(1, t[-1], int(len(t) / time_interval))
 
-    results = {}
-    y_base = interpolate_linear(t, y, t_fit)
-    results["linear"] = (compute_rmse(y, interpolate_linear(t_fit, y_base, t)), y_base, None)
-
-    y_spline = interpolate_spline(t, y, t_fit)
-    results["spline"] = (compute_rmse(y, interpolate_spline(t_fit, y_spline, t)), y_spline, None)
-
-    for order in range(1, 9):
-        y_f = interpolate_fourier(y_base, order)
-        results[f"fourier_{order}"] = (compute_rmse(y, interpolate_linear(t_fit, y_f, t)), y_f, order)
-
-    for sigma in [1, 2, 4, 6, 8, 10]:
-        y_g = interpolate_gaussian(t, y, t_fit, sigma)
-        results[f"gaussian_{sigma}"] = (compute_rmse(y, interpolate_linear(t_fit, y_g, t)), y_g, sigma)
-
-    print("\nRMSE Results:")
-    for method, (rmse, _, _) in results.items():
-        print(f"  {method}: {rmse:.5f}")
-
-    best_key = min(results, key=lambda k: results[k][0])
-    best_rmse, best_y, best_param = results[best_key]
-
-    if "fourier" in best_key:
-        print(f"\nBest: Fourier (order={best_param}), RMSE={best_rmse:.5f}")
-    elif "gaussian" in best_key:
-        print(f"\nBest: Gaussian (sigma={best_param}), RMSE={best_rmse:.5f}")
+    if force_method is not None:
+        if force_method.startswith("fourier"):
+            order  = int(force_method.split("_")[1])
+            best_y = interpolate_fourier(interpolate_linear(t, y, t_fit), order)
+        elif force_method.startswith("gaussian"):
+            sigma  = int(force_method.split("_")[1])
+            best_y = interpolate_gaussian(t, y, t_fit, sigma)
+        elif force_method == "spline":
+            best_y = interpolate_spline(t, y, t_fit)
+        else:  # linear
+            best_y = interpolate_linear(t, y, t_fit)
+        best_key   = force_method
+        best_param = int(force_method.split("_")[1]) if "_" in force_method else None
     else:
-        print(f"\nBest: {best_key}, RMSE={best_rmse:.5f}")
+        results = {}
+        y_base = interpolate_linear(t, y, t_fit)
+        results["linear"] = (compute_rmse(y, interpolate_linear(t_fit, y_base, t)), y_base, None)
+
+        y_spline = interpolate_spline(t, y, t_fit)
+        results["spline"] = (compute_rmse(y, interpolate_spline(t_fit, y_spline, t)), y_spline, None)
+
+        for order in range(1, 9):
+            y_f = interpolate_fourier(y_base, order)
+            results[f"fourier_{order}"] = (compute_rmse(y, interpolate_linear(t_fit, y_f, t)), y_f, order)
+
+        for sigma in [1, 2, 4, 6, 8, 10]:
+            y_g = interpolate_gaussian(t, y, t_fit, sigma)
+            results[f"gaussian_{sigma}"] = (compute_rmse(y, interpolate_linear(t_fit, y_g, t)), y_g, sigma)
+
+        print("\nRMSE Results:")
+        for method, (rmse, _, _) in results.items():
+            print(f"  {method}: {rmse:.5f}")
+
+        best_key = min(results, key=lambda k: results[k][0])
+        best_rmse, best_y, best_param = results[best_key]
+
+        if "fourier" in best_key:
+            print(f"\nBest: Fourier (order={best_param}), RMSE={best_rmse:.5f}")
+        elif "gaussian" in best_key:
+            print(f"\nBest: Gaussian (sigma={best_param}), RMSE={best_rmse:.5f}")
+        else:
+            print(f"\nBest: {best_key}, RMSE={best_rmse:.5f}")
 
     y_norm = best_y.copy()  # change: normalize once over the full series instead of per window
     for i in range(num_component):

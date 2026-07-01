@@ -39,7 +39,7 @@ def best_passing_cell(df):
     thr = None
     for (tr, tt) in DELAY_GRID:
         d = apply_raw_delay(df, tr, tt)
-        S, thr, names, pairs, _ = run_pipeline(d)
+        S, thr, names, pairs, _, _ = run_pipeline(d)
         pi = pidx(names, pairs)
         for s in range(4):
             sf = S[pi, s, -1]
@@ -59,7 +59,7 @@ def null_for(d, pi, s, mode, n=N):
             su["y2_RAINFALL"] = iaaft(r0)
         if mode in ("both", "temp"):
             su["y1_TMEAN"] = iaaft(t0)
-        Sn, _, _, _, _ = run_pipeline(su)
+        Sn, _, _, _, _, _ = run_pipeline(su)
         out[i] = Sn[pi, s, -1]
     return out
 

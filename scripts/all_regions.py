@@ -81,8 +81,8 @@ def run_region(csv_path):
     ax.xaxis.set_major_locator(mdates.YearLocator())
     fig.autofmt_xdate()
 
-    os.makedirs("figures", exist_ok=True)
-    out_fig = f"figures/{region}_bottomup.png"
+    os.makedirs("figures/region_plots", exist_ok=True)
+    out_fig = f"figures/region_plots/{region}_bottomup.png"
     fig.savefig(out_fig, dpi=150, bbox_inches="tight")
     plt.close(fig)
     print(f"  saved → {out_fig}")

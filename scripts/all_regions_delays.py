@@ -171,7 +171,7 @@ def run_region_delayed(csv_path):
           f"pairs={n_contributing}/{total_possible} ({R_final:.1%})"
           + ("  (weak)" if uncertain else ""))
 
-    os.makedirs("figures", exist_ok=True)
+    os.makedirs("figures/region_plots", exist_ok=True)
 
     best_S  = all_S[best_d][pair_idx, best_s, :]
     t_fit   = all_t_fit[best_d]
@@ -199,7 +199,7 @@ def run_region_delayed(csv_path):
         f"({best_pct:.1%} above threshold)",
         fontsize=12
     )
-    out1 = f"figures/{region}_delayed_Sk.png"
+    out1 = f"figures/region_plots/{region}_delayed_Sk.png"
     fig.savefig(out1, dpi=150, bbox_inches="tight")
     plt.close(fig)
     print(f"  saved {out1}")
@@ -229,7 +229,7 @@ def run_region_delayed(csv_path):
 
     fig.colorbar(im, ax=ax, label="fraction above threshold")
     plt.tight_layout()
-    out2 = f"figures/{region}_delay_heatmap.png"
+    out2 = f"figures/region_plots/{region}_delay_heatmap.png"
     fig.savefig(out2, dpi=150, bbox_inches="tight")
     plt.close(fig)
     print(f"  saved {out2}")

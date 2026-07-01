@@ -215,8 +215,8 @@ def main():
             label.set_ha("right")
 
     plt.tight_layout()
-    os.makedirs("figures", exist_ok=True)
-    out = f"figures/{region}_new_pairs_analysis.png"
+    os.makedirs("figures/region_plots", exist_ok=True)
+    out = f"figures/region_plots/{region}_new_pairs_analysis.png"
     fig.savefig(out, dpi=150, bbox_inches="tight")
     plt.close(fig)
     print(f"Saved → {out}")
@@ -254,7 +254,7 @@ def main():
             label.set_ha("right")
 
     fig2.tight_layout()
-    out2 = f"figures/{region}_pair_growth.png"
+    out2 = f"figures/region_plots/{region}_pair_growth.png"
     fig2.savefig(out2, dpi=150, bbox_inches="tight")
     plt.close(fig2)
     print(f"Saved → {out2}")

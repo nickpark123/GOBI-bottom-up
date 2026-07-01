@@ -9,8 +9,11 @@ alignment of climate variables during that period.
 Update TAU_R, TAU_T, SIGN_IDX from run_all_regions_delayed.py results.
 """
 import os
+import sys
 import tempfile
+import contextlib
 import numpy as np
+from joblib import parallel_backend
 import pandas as pd
 import matplotlib.pyplot as plt
 from datetime import datetime
@@ -69,27 +72,49 @@ def idx_to_date(t_val, offset):
     return datetime(START_YEAR + m // 12, m % 12 + 1, 1)
 
 
-def run_pipeline(df):
+def run_pipeline(df, force_method=None, silent=False):
     """
     Run interpolation → options → inference on df (already delayed).
     Loads all arrays into memory before tmpdir is cleaned up.
-    Returns: (S_total_list, thres_S, var_names, pairs)
+
+    force_method: interpolation method string from a prior real-data call (e.g.
+    "fourier_3"). Skips the 16-method selection loop — pass this for all surrogate
+    runs after obtaining it from the real-data return value.
+
+    silent: suppress all stdout from sub-modules (use for surrogate runs to avoid
+    thousands of interleaved print lines from parallel workers).
+
+    Returns: (S_total_list, thres_S, var_names, pairs, t_fit, best_method)
     """
-    with tempfile.TemporaryDirectory() as tmpdir:
-        tmp_csv      = os.path.join(tmpdir, "region.csv")
-        df.to_csv(tmp_csv, index=False)
-        interp_file  = run_interpolation(tmp_csv, 0.1, out_dir=tmpdir)
-        options_file = run_options(interp_file, TYPE_SELF, max_D=MAX_D, out_dir=tmpdir)
-        results_file = run_inference(options_file, D=2,
-                                     out_dir=os.path.join(tmpdir, "inf"),
-                                     plot=False, k_min=K_MIN)
-        thres_S   = float(np.load(options_file, allow_pickle=True)["thres_S"])
-        res       = np.load(results_file, allow_pickle=True)
-        S_list    = res["S_total_list"].copy()
-        t_fit     = res["t_fit"].copy()
-        var_names = res["var_names"].tolist()
-        pairs     = res["pairs"].tolist()
-    return S_list, thres_S, var_names, pairs, t_fit
+    # For surrogate runs: force n_jobs=1 inside run_bottomup (which uses Parallel(n_jobs=-1)).
+    # The outer mp.Pool already provides combo-level parallelism; letting run_bottomup
+    # also spawn 8 threads per call causes 7 workers × 8 threads = 56 threads on 8 cores.
+    parallel_ctx = parallel_backend("threading", n_jobs=1) if silent else contextlib.nullcontext()
+    stdout_ctx = open(os.devnull, "w") if silent else contextlib.nullcontext()
+    with parallel_ctx, stdout_ctx as _devnull:
+        if silent:
+            sys.stdout = _devnull
+        try:
+            with tempfile.TemporaryDirectory() as tmpdir:
+                tmp_csv      = os.path.join(tmpdir, "region.csv")
+                df.to_csv(tmp_csv, index=False)
+                interp_file  = run_interpolation(tmp_csv, 0.1, out_dir=tmpdir,
+                                                 force_method=force_method)
+                best_method  = str(np.load(interp_file, allow_pickle=True)["method"])
+                options_file = run_options(interp_file, TYPE_SELF, max_D=MAX_D, out_dir=tmpdir)
+                results_file = run_inference(options_file, D=2,
+                                             out_dir=os.path.join(tmpdir, "inf"),
+                                             plot=False, k_min=K_MIN)
+                thres_S   = float(np.load(options_file, allow_pickle=True)["thres_S"])
+                res       = np.load(results_file, allow_pickle=True)
+                S_list    = res["S_total_list"].copy()
+                t_fit     = res["t_fit"].copy()
+                var_names = res["var_names"].tolist()
+                pairs     = res["pairs"].tolist()
+        finally:
+            if silent:
+                sys.stdout = sys.__stdout__
+    return S_list, thres_S, var_names, pairs, t_fit, best_method
 
 
 # ==============================
@@ -111,7 +136,7 @@ def run_permutation(delayed_df, pair_idx, sign_idx, n_surr=100,
     Caller combines these via Fisher's method: -2*(log(p_rain)+log(p_tmean)) ~ chi2(df=4).
     """
     if thres_S is None or real_pct is None:
-        S_real, thres_S, _, _, _ = run_pipeline(delayed_df)
+        S_real, thres_S, _, _, _, _ = run_pipeline(delayed_df)
         real_pct = float(np.mean(S_real[pair_idx, sign_idx, :] > thres_S))
     if verbose:
         print(f"    real pct_above = {real_pct:.3f}  (thres_S = {thres_S:.3f})")
@@ -122,12 +147,12 @@ def run_permutation(delayed_df, pair_idx, sign_idx, n_surr=100,
     for i in range(n_surr):
         surr = delayed_df.copy()
         surr["y2_RAINFALL"] = np.random.permutation(surr["y2_RAINFALL"].values)
-        S, _, _, _, _ = run_pipeline(surr)
+        S, _, _, _, _, _ = run_pipeline(surr)
         null_rain[i] = float(np.mean(S[pair_idx, sign_idx, :] > thres_S))
 
         surr = delayed_df.copy()
         surr["y1_TMEAN"] = np.random.permutation(surr["y1_TMEAN"].values)
-        S, _, _, _, _ = run_pipeline(surr)
+        S, _, _, _, _, _ = run_pipeline(surr)
         null_tmean[i] = float(np.mean(S[pair_idx, sign_idx, :] > thres_S))
 
         if verbose and (i + 1) % 10 == 0:
@@ -156,7 +181,7 @@ def run(region_csv, tau_r=0, tau_t=0, sign_idx=0, n_surr=100,
 
     # ── Real inference ──
     print("Running real inference...")
-    S_real, thres_S, var_names, pairs, t_fit = run_pipeline(delayed)
+    S_real, thres_S, var_names, pairs, t_fit, _ = run_pipeline(delayed)
 
     cases_col = var_names.index("y4_CASES")
     drivers   = {var_names.index("y1_TMEAN"), var_names.index("y2_RAINFALL")}
@@ -202,7 +227,7 @@ def run(region_csv, tau_r=0, tau_t=0, sign_idx=0, n_surr=100,
         surr["y2_RAINFALL"] = rain
         surr["y1_TMEAN"]    = tmean
 
-        S_surr, _, _, _, _ = run_pipeline(surr)
+        S_surr, _, _, _, _, _ = run_pipeline(surr)
         null_S_curves[i]   = S_surr[pair_idx, sign_idx, :]
         null_S[i]          = float(S_surr[pair_idx, sign_idx, win_e - K_MIN]
                                    - S_surr[pair_idx, sign_idx, win_s - K_MIN])

@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gobi-bottom-up"
+version = "0.1.0"
+description = "GOBI bottom-up pipeline for causal inference on epidemiological time series"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas",
+    "numpy",
+    "matplotlib",
+    "scipy",
+    "networkx",
+    "joblib",
+    "statsmodels",
+    "openpyxl",
+    "ipywidgets",
+    "scikit-learn",
+]
+
+# The shared library lives as flat modules at the repo root. Listing them here
+# makes them importable from anywhere after `pip install -e .`, so the scripts in
+# scripts/ and plotting/ can `from general_inference import ...`.
+[tool.setuptools]
+py-modules = [
+    "general_inference", "interpolation_module", "options", "delay_utils",
+    "segment_utils", "sk_lag_analysis", "surrogate_test2", "surrogate_test",
+    "surrogate_iaaft", "synthetic_test", "all_countries", "merge_step",
+    "delta_test", "philippines_regions_sk_lag",
+]

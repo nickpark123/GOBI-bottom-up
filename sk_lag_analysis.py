@@ -28,6 +28,7 @@ MIN_MONTHS      = 24
 TEMP_LAGS       = [0, 1, 2, 3]
 RAIN_LAGS       = [0, 1, 2, 3]
 SIGN_LABELS     = ["(+,+)", "(+,-)", "(-,+)", "(-,-)"]
+SK_THRESHOLD    = 0.85
 
 
 def get_province_df(csv_path, province):
@@ -115,10 +116,11 @@ def run_province_sk(args):
                             best_rlag   = rlag
                             best_sign   = SIGN_LABELS[s]
                             best_thresh = s_threshold
-                        if s_threshold is not None and sk > s_threshold:
+                        if sk > SK_THRESHOLD:
                             all_passing.append({
                                 "sk": sk, "tlag": tlag, "rlag": rlag,
                                 "sign": SIGN_LABELS[s], "threshold": s_threshold,
+                                "passes": True,
                             })
                 except Exception as e:
                     print(f"    lag ({tlag},{rlag}) failed for {province}: {e}")
@@ -225,7 +227,7 @@ def print_patterns(results, meta):
             "best_rlag":   r["best_rlag"],
             "best_sign":   r["best_sign"],
             "s_threshold": r["s_threshold"],
-            "passes":      r["s_threshold"] is not None and r["best_sk"] > r["s_threshold"],
+            "passes":      r["best_sk"] > SK_THRESHOLD,
             "n_months":    m.get("n_months", np.nan),
             "total_cases": m.get("total_cases", np.nan),
             "start_yr":    m.get("start_yr", np.nan),
@@ -356,16 +358,14 @@ def main():
     print(f"\n{len(results)}/{len(tasks)} provinces succeeded")
 
     if results:
-        passing = sum(1 for r in results
-                      if r["s_threshold"] is not None
-                      and r["best_sk"] > r["s_threshold"])
-        print(f"Provinces passing S(k) threshold: "
+        passing = sum(1 for r in results if r["best_sk"] > SK_THRESHOLD)
+        print(f"Provinces passing S(k) > {SK_THRESHOLD}: "
               f"{passing}/{len(results)} ({passing/len(results):.1%})")
 
-        # Save CSV
-        csv_out = "figures/sk_lag_results.csv"
         os.makedirs("figures", exist_ok=True)
 
+        # Save main results CSV
+        csv_out = "figures/sk_lag_results.csv"
         with open(csv_out, "w", newline="") as f:
             w = _csv.writer(f)
             w.writerow(["region", "country", "province",
@@ -374,14 +374,30 @@ def main():
                         "start_yr", "end_yr", "n_months", "total_cases"])
             for r in results:
                 m      = meta.get((r["country"], r["province"]), {})
-                passes = (r["s_threshold"] is not None and
-                          r["best_sk"] > r["s_threshold"])
+                passes = r["best_sk"] > SK_THRESHOLD
                 w.writerow([r["region"], r["country"], r["province"],
                             r["best_sk"], r["best_tlag"], r["best_rlag"],
                             r["best_sign"], r["s_threshold"], passes,
                             m.get("start_yr"), m.get("end_yr"),
                             m.get("n_months"), m.get("total_cases")])
-        print(f"\nResults saved -> {csv_out}")
+        print(f"Results saved -> {csv_out}")
+
+        # Save all-passing combos CSV (every sign/lag combo with sk > SK_THRESHOLD)
+        csv_all = "figures/sk_lag_all_passing.csv"
+        with open(csv_all, "w", newline="") as f:
+            w = _csv.writer(f)
+            w.writerow(["region", "country", "province",
+                        "sk", "tlag", "rlag", "sign", "s_threshold",
+                        "start_yr", "end_yr", "n_months", "total_cases"])
+            for r in results:
+                m = meta.get((r["country"], r["province"]), {})
+                for c in r["all_passing"]:
+                    w.writerow([r["region"], r["country"], r["province"],
+                                c["sk"], c["tlag"], c["rlag"], c["sign"],
+                                c["threshold"],
+                                m.get("start_yr"), m.get("end_yr"),
+                                m.get("n_months"), m.get("total_cases")])
+        print(f"All-passing combos saved -> {csv_all}")
 
         print_patterns(results, meta)
         print("\nGenerating tables...")
