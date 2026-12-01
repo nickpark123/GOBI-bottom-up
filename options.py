@@ -32,7 +32,7 @@ def run(interp_path, type_self, max_D=None, p_delta=0.01, p_surrogate=0.001,
     t, y      = data["t"], data["y"]
     t_fit     = data["t_fit"]
     y_fit     = data["y_fit"]
-    y_norm    = data["y_norm"]    # change: load y_norm instead of y_total
+    y_norm    = data["y_norm"]
     var_names = data["var_names"]
 
     num_component = y.shape[1]
@@ -57,7 +57,7 @@ def run(interp_path, type_self, max_D=None, p_delta=0.01, p_surrogate=0.001,
     region_name = os.path.basename(interp_path).replace("_interp.npz", "")
     save_path   = os.path.join(out_dir, f"{region_name}_with_options.npz")
 
-    np.savez(  # change: saves t_fit + y_norm instead of y_total + num_data
+    np.savez(
         save_path,
         t=t, y=y, t_fit=t_fit, y_norm=y_norm,
         num_component=num_component,

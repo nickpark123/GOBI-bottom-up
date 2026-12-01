@@ -1,89 +1,157 @@
 # GOBI bottom-up
 
-Bottom-up GOBI on the epi time series. Basically: take a province's cases + temperature
-+ rainfall, fit it, and use GOBI to see if climate is driving the rate of change of
-cases. Score that over a sliding window (the S(k) curve), then check if the rise is
-actually real vs surrogate/permutation nulls.
+GOBI applied to dengue surveillance data, province by province. Each series is
+monthly case counts with matched temperature and rainfall, and the question is
+whether climate regulates the rate of change of cases rather than the case count
+itself.
 
-Rough flow for one province: interpolate the raw series onto a regular grid
-(`interpolation_module`) → work out noise level and inference settings from the fit
-(`options`) → run GOBI to get the regulation scores and the S(k) curve
-(`general_inference`) → test whether the rise in S(k) is real against a surrogate null
-(`surrogate_test2`). Everything else is either driving that loop over many
-provinces/countries or plotting the results.
+The score is accumulated one time point at a time instead of over a sliding
+window. That gives the final regulation score and an S(k) curve in one pass, so
+you can watch the score build up as data arrives. A rise in S(k) is then tested
+against surrogate nulls to check it isn't an artifact of the series' own
+structure.
+
+The data isn't mine to redistribute, so it isn't here and the pipeline won't run
+as cloned. See [DATA.md](DATA.md) for the input format and for the two synthetic
+checks that do run without it. Output tables are in [results/](results/).
+
+## The pipeline
+
+For one province: `interpolation_module` fits the raw, unevenly sampled series
+onto a regular grid, trying linear, spline, Fourier and Gaussian fits and keeping
+whichever wins on RMSE. `options` reads the residuals of that fit to estimate a
+noise level, and derives the inference settings from it. `general_inference` runs
+GOBI over the fitted series and returns the regulation scores and the S(k) curve.
+`surrogate_test2` then asks whether the rise in S(k) could have come from a null.
+
+Everything else in the repo drives that loop across provinces and countries,
+decides what the unit of analysis should be, or plots the output.
+
+## Which version is current
+
+There are several attempts at the same question sitting side by side. In each
+group below, the last one is the one I use.
+
+### Unit of analysis
+
+A single province is usually too short and too noisy to say much, so provinces
+with similar climate get grouped. How to combine them is the part that is still
+open.
+
+`sk_lag_analysis.py` is the baseline: one real province at a time, searched over
+all 16 lag combinations. `run_gobi_with_clusters.py` collapses a cluster into a
+single composite series, area-weighting rain and temperature and summing cases;
+the drawback is that a province with a strong signal gets averaged down by its
+weaker cluster-mates. `run_gobi_pooled.py` keeps every province's real values and
+pools the pairwise comparisons instead, so the same two-driver question draws on
+a larger pile of evidence without adding dimensions. Its `--pairs` flag matters
+and there's a caveat about it in [results/README.md](results/README.md).
+`run_gobi_union_merge.py` is the current design, merging at the level of the
+sign-region grid rather than the series or the pair pool.
+
+### Clustering
+
+`scripts/climate_kmeans_clustering.py` clusters on raw climate,
+`climate_kmeans_anomaly_clustering.py` on deseasonalized and standardized
+anomalies, and `climate_kmeans_percountry_anomaly.py` does the same within
+per-country windows. The last is current. Two helpers sit underneath:
+`masked_kmeans.py` for distances over vectors with missing entries, and
+`kmeans_k_selection.py` for the elbow and gap-statistic choice of k.
+
+### Surrogate tests
+
+`surrogate_test.py` is the original bootstrap null and is only reachable now
+through the old `scripts/run_pipeline.py`. `surrogate_test2.py` replaced it and
+is what most scripts call: it locates the jump in S(k) by z-score, shuffles rain
+and temperature within that window, and reruns the whole pipeline to build a
+null. `surrogate_iaaft.py` does the same at the jump using IAAFT surrogates, and
+additionally asks whether the score was already significant just before it.
+
+### Maps
+
+`scripts/build_map_data.py` reduces a results table to one row per province and
+`render_regulation_maps.py` draws it. `build_presig_map_data.py` is the
+pre-significance variant. The `render_climate_*_map.py` scripts draw the
+clustering itself, not the regulation result.
+
+One trap worth knowing: `figures/regulation_maps/province_map.csv` applies the
+stricter surrogate-validated rule, while the `status` and `color` columns in the
+pooled map data are plain threshold rules. They are not interchangeable.
+
+## Shared modules
+
+These sit flat at the repo root because everything imports them. Most double as
+scripts you can run directly, which is why the root is a mix rather than a clean
+library directory.
+
+`general_inference.py` is where the inference actually happens.
+`compute_RDS_bottomup` adds one time point at a time and computes only the pairs
+that are new at each step, which is what produces the final RDS and the S(k)
+curve together. The sign-combination search, the total regulation score, and the
+curve and heatmap plots are also here. `run_inference` is the entry point
+everything calls.
+
+`interpolation_module.py` handles fitting and min-max normalization; `run` is the
+callable and its output feeds `options.py`, which estimates noise and sets the
+max dimension D along with the delta and surrogate p-value thresholds.
+
+`delay_utils.py` holds the lag machinery. `DELAY_GRID` is the 16 combinations of
+(tauR, tauT) with each lag between 0 and 3 months, and `apply_raw_delay` shifts
+the climate columns to test lagged effects.
+
+`segment_utils.py` deals with gaps, which most province series have. It splits a
+series at any gap longer than 8 months and returns the best usable segment if it
+clears the minimum length and total-case cutoffs. `skip_reason` reports why a
+province was dropped.
+
+`all_countries.py` is the run-everything driver over every country and province
+under `Time_series/`. `synthetic_test.py` is a sanity check on synthetic data
+comparing an AAFT null against a plain shuffle, to confirm the surrogate
+machinery behaves before trusting it on real series; it needs no external data.
+
+`merge_step.py` and `delta_test.py` belong to the old `scripts/run_pipeline.py`
+flow. `delta_test` greedily adds and removes interactions by the delta test and
+`merge_step` merges components and strips indirect edges.
+`philippines_regions_sk_lag.py` runs the lag analysis per region and is used by
+`scripts/philippines_compare.py`.
 
 ## Layout
 
-Shared modules I import everywhere live at the root. Stuff you run lives in folders:
-
-* `scripts/` — the analyses, one file per study/region. `preprocess_batch.py` is in here too.
-* `plotting/` — figure scripts.
-* `notebooks/GOBI_demo.ipynb` — walkthrough.
-* `Time_series/` — raw data, not in git (too big).
-* `figures/`, `inference_outputs/`, etc. — generated, also gitignored.
-
-The library files at root:
-
-* `general_inference.py` — the heart of it. This is the actual GOBI inference: given the
-  fitted series it builds up the regulation score one time point at a time
-  (`compute_RDS_bottomup`), which gives you both the final RDS score and the S(k) curve
-  (how the score grows as you add data). Also does the sign-combination search, the
-  total regulation score (TRS), and the heatmap/curve plots. `run_inference` is the entry
-  point everything calls.
-* `interpolation_module.py` — loads a province CSV and fits the raw, unevenly-sampled
-  series onto a regular time grid. Tries a few methods (linear, spline, Fourier, Gaussian)
-  and keeps whichever fits best by RMSE. `run` is the callable, output feeds `options`.
-* `options.py` — estimates the noise level from the fit residuals and sets the inference
-  knobs from it: max dimension D, the delta and surrogate p-value thresholds, etc. Writes
-  the options file that `run_inference` reads.
-* `delay_utils.py` — the lag machinery. `DELAY_GRID` is the 16 combinations of
-  (τR, τT) with each lag 0–3 months, and `apply_raw_delay` shifts the rainfall/temperature
-  columns by a given lag so you can test lagged climate effects.
-* `segment_utils.py` — most province series have gaps. This splits a series wherever the
-  gap is bigger than the threshold (8 months) and returns the best usable segment, as long
-  as it clears the minimum length / total-cases cutoffs. `skip_reason` tells you why a
-  province got dropped.
-* `sk_lag_analysis.py` — runs the whole pipeline for a province across all 16 lag combos
-  (and both signs), then keeps the best final RDS. This is where the per-country summary
-  tables in `figures/sk_lag_summary/` come from.
-* `surrogate_test2.py` — the surrogate significance test I use now. It finds where S(k)
-  rises sharply (z-score on the jump in the curve), shuffles temperature and rainfall
-  *within that window*, reruns the full pipeline `n_surr` times to build a null, and asks
-  whether the observed rise could just be chance. `run` takes a region CSV plus the lags.
-* `surrogate_iaaft.py` — a different surrogate test at the S(k) jump, using IAAFT
-  surrogates. Asks two things: was the score already significant just before the jump, and
-  does it become significant right at it.
-* `synthetic_test.py` — synthetic-data sanity check comparing two nulls (AAFT vs plain
-  shuffle) so we know the surrogate machinery behaves before trusting it on real data.
-* `all_countries.py` — the "run everything" driver. Walks every country/province in
-  `Time_series/`, builds each monthly series (`get_province_df`), runs the pipeline, and
-  renders per-country and global summary tables.
-* `merge_step.py`, `delta_test.py`, `surrogate_test.py` — pieces of the old pipeline (see
-  below). `delta_test` greedily adds/removes interactions by the delta test, `merge_step`
-  merges components and strips indirect edges, `surrogate_test` (v1) is the old
-  bootstrap-null significance test.
-* `philippines_regions_sk_lag.py` — runs the S(k) lag analysis per Philippines region;
-  used by `scripts/philippines_compare.py`.
+| path | contents |
+| ---- | -------- |
+| `*.py` | shared modules, most of which are also runnable directly |
+| `run_gobi_*.py` | the cluster-unit designs, one file per design |
+| `scripts/` | analyses by study and region, clustering, map building |
+| `plotting/` | figure scripts |
+| `slide_assets/` | figure generators for write-ups; their PNG output is gitignored |
+| `notebooks/GOBI_demo.ipynb` | walkthrough |
+| `legacy/` | superseded designs, kept for provenance; nothing imports them |
+| `results/` | derived output tables |
+| `Time_series/` | raw data, not in git and not redistributable |
+| `figures/` | generated output, gitignored |
 
 ## Running it
 
 ```bash
-pip install -e .
-# or just: pip install -r requirements.txt
+pip install -e .          # or: pip install -r requirements.txt
 ```
 
-Run everything from the repo root — the scripts use relative paths (`Time_series/...`,
-`figures/...`) and the imports only work if root is on the path.
+Run from the repo root. The scripts use relative paths like `Time_series/...`
+and `figures/...`, and the flat root imports only resolve with the root on the
+path.
 
 ```bash
-python scripts/all_regions.py
-python plotting/plot_network.py
+python synthetic_test.py                       # no data needed
+python scripts/synthetic_1d_regulation_test.py # no data needed
+
+python scripts/all_regions.py                  # needs Time_series/
+python run_gobi_pooled.py --pairs within
 ```
 
-Library files with a `__main__` you can run straight, e.g. `python sk_lag_analysis.py`.
+A few of the library files have a `__main__` and can be run directly, for
+instance `python sk_lag_analysis.py`.
 
-## Two surrogate tests, heads up
+## License
 
-`surrogate_test2.py` is the current one and what most scripts use. `scripts/run_pipeline.py`
-is the old flow (`delta_test` → `merge_step` → `surrogate_test.py` v1, older file-path API).
-Left it for reference but use `surrogate_test2` for anything new.
+MIT, covering the code only. See [LICENSE](LICENSE). It grants no rights to the
+data the code was developed against.

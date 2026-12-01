@@ -6,7 +6,7 @@ import pandas as pd
 from scipy.interpolate import interp1d
 import os
 
-TIME_INTERVAL = 0.1   # 10x upsampling (1 month = 10 interpolated pts)  # change: removed WINDOW_SIZE_ORI and WINDOW_STEP_ORI
+TIME_INTERVAL = 0.1   # 10x upsampling (1 month = 10 interpolated pts)
 TYPE_SELF     = -1    # negative self-regulation (dengue naturally declines)
 P_DELTA       = 0.01
 P_SURROGATE   = 0.001
@@ -35,7 +35,7 @@ def process_region(csv_path):
     thres_R   = 0.0
     max_D     = num_component - 1
 
-    y_norm = y_fit.copy()  # change: normalize full series once instead of per-window; saves y_norm + t_fit instead of y_total
+    y_norm = y_fit.copy()  # normalized once over the whole series
     for i in range(num_component):
         lo, hi = y_norm[:, i].min(), y_norm[:, i].max()
         y_norm[:, i] = (y_norm[:, i] - lo) / (hi - lo) if hi > lo else 0.0

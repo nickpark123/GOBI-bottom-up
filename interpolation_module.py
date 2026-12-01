@@ -66,7 +66,7 @@ def compute_rmse(y_true, y_pred):
 # ==============================
 # Callable API
 # ==============================
-def run(csv_path, time_interval, out_dir="interpolation_results",  # change: removed overlapping_ratio and window_size_ori params
+def run(csv_path, time_interval, out_dir="interpolation_results",
         force_method=None):
     """
     force_method: if given (e.g. "fourier_3", "gaussian_6", "spline", "linear"),
@@ -120,7 +120,7 @@ def run(csv_path, time_interval, out_dir="interpolation_results",  # change: rem
         else:
             print(f"\nBest: {best_key}, RMSE={best_rmse:.5f}")
 
-    y_norm = best_y.copy()  # change: normalize once over the full series instead of per window
+    y_norm = best_y.copy()  # normalized once over the whole series
     for i in range(num_component):
         lo, hi = y_norm[:, i].min(), y_norm[:, i].max()
         y_norm[:, i] = (y_norm[:, i] - lo) / (hi - lo) if hi > lo else 0.0
@@ -131,7 +131,7 @@ def run(csv_path, time_interval, out_dir="interpolation_results",  # change: rem
     os.makedirs(out_dir, exist_ok=True)
     save_path = os.path.join(out_dir, f"{region_name}_interp.npz")
 
-    np.savez(  # change : saves y_norm instead of y_total (list of window segments)
+    np.savez(
         save_path,
         t=t, y=y, t_fit=t_fit, y_fit=best_y, y_norm=y_norm,
         method=best_key, param=best_param,

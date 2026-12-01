@@ -28,5 +28,5 @@ py-modules = [
     "general_inference", "interpolation_module", "options", "delay_utils",
     "segment_utils", "sk_lag_analysis", "surrogate_test2", "surrogate_test",
     "surrogate_iaaft", "synthetic_test", "all_countries", "merge_step",
-    "delta_test", "philippines_regions_sk_lag",
+    "delta_test", "philippines_regions_sk_lag", "run_gobi_with_clusters",
 ]

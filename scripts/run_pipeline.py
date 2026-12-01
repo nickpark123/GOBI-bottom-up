@@ -86,7 +86,7 @@ def run_pipeline(
     type_self=0,
     max_D=2,
     time_interval=0.1,
-    k_min=10,                # change: added k_min, removed overlapping_ratio and window_size_ori
+    k_min=10,
     p_delta=0.01,
     p_surrogate=0.001,
     alpha_delta=0.05,
@@ -106,7 +106,7 @@ def run_pipeline(
     fig_dir    = os.path.join("figures",           region_name)
 
     print("\n[1/7] Interpolation")
-    interp_path = run_interpolation(  # change: no longer passes overlapping_ratio or window_size_ori
+    interp_path = run_interpolation(
         csv_path, time_interval, out_dir=interp_dir
     )
 

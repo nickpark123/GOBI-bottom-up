@@ -1,0 +1,43 @@
+unit_type,region,country,label,n_provinces,n_months,best_sk,best_tlag,best_rlag,best_sign,s_threshold,passes
+cluster,Caribbean,DOMINICAN_REPUBLIC,cluster_0,11,24,0.9962882150518513,0,0,"(+,+)",0.8995628248449,True
+cluster,Caribbean,DOMINICAN_REPUBLIC,cluster_1,6,24,0.9917146464737847,0,0,"(+,+)",0.8998757927718056,True
+cluster,Caribbean,DOMINICAN_REPUBLIC,cluster_2,13,24,0.9955899480708534,0,0,"(+,+)",0.8998599418717532,True
+cluster,Central America,EL_SALVADOR,cluster_0,7,79,0.9661686786464965,0,0,"(+,+)",0.8996650228629138,True
+cluster,Central America,EL_SALVADOR,cluster_1,7,79,0.8789942636784869,0,0,"(+,+)",0.899643032511654,True
+cluster,Central America,NICARAGUA,cluster_0,12,204,0.7029199907393983,0,1,"(+,+)",0.8562167487531406,False
+cluster,Central America,NICARAGUA,cluster_1,6,204,0.5926465569753172,1,0,"(+,-)",0.897711526572138,False
+cluster,Central America,PANAMA,cluster_0,2,37,0.8371295712710262,0,1,"(+,+)",0.8998656324420062,False
+cluster,Central America,PANAMA,cluster_1,7,37,0.9420970693477314,3,1,"(+,+)",0.8996379495253513,True
+cluster,North America,MEXICO,cluster_0,8,45,0.9966446058517405,1,1,"(+,+)",0.8971298904351045,True
+cluster,North America,MEXICO,cluster_1,18,45,0.9872445128149063,0,0,"(+,+)",0.84296234770837,True
+cluster,Pacific,AUSTRALIA,cluster_0,5,252,0.5512665789548542,0,2,"(+,-)",0.8999857109031044,False
+cluster,Pacific,AUSTRALIA,cluster_1,3,252,0.7702225129054259,0,3,"(+,-)",0.8999655087065825,False
+cluster,South America,BOLIVIA,cluster_0,5,37,0.9569328966956964,3,0,"(-,+)",0.8878573408311883,True
+cluster,South America,BOLIVIA,cluster_1,2,37,0.9954817626688116,0,0,"(+,+)",0.899022628279136,True
+cluster,South America,BOLIVIA,cluster_2,1,37,0.9127466971589795,2,1,"(+,-)",0.8999851735627963,True
+cluster,South America,BRAZIL,cluster_0,8,228,0.9885787842039191,0,0,"(+,+)",-2.970604825872647,True
+cluster,South America,BRAZIL,cluster_1,6,228,0.9302141372813097,0,2,"(-,-)",0.8752107123432094,True
+cluster,South America,BRAZIL,cluster_2,8,228,0.886997372801163,0,0,"(+,+)",0.5417518895461747,True
+cluster,South America,BRAZIL,cluster_3,5,228,0.9810365294462707,1,0,"(+,+)",-2.0174303786178918,True
+cluster,South America,COLOMBIA,cluster_0,14,36,0.9166761933833141,1,2,"(+,-)",0.8979147649704462,True
+cluster,South America,COLOMBIA,cluster_1,19,36,0.7063105905948964,1,0,"(+,+)",0.8850494824898884,False
+cluster,South America,PERU,cluster_0,7,36,0.951601633557406,0,0,"(+,-)",0.8933193850528119,True
+cluster,South America,PERU,cluster_1,8,36,0.9954478569594639,1,3,"(+,-)",0.8993523156305008,True
+cluster,South America,VENEZUELA,cluster_0,7,63,0.8862760098100791,0,0,"(-,+)",0.8963861139642023,True
+cluster,South America,VENEZUELA,cluster_1,10,63,0.5802303854584114,0,1,"(+,+)",0.8853253974205442,False
+cluster,South America,VENEZUELA,cluster_2,5,63,0.9550158820515797,3,2,"(+,-)",0.8979785837427378,True
+cluster,South Asia,SRI_LANKA,cluster_0,4,48,0.9427885454298818,2,3,"(-,-)",0.8998763559882589,True
+cluster,South Asia,SRI_LANKA,cluster_1,5,48,0.934717079458116,1,3,"(-,-)",0.8996596758224475,True
+cluster,Southeast Asia,CAMBODIA,cluster_0,11,70,0.9440120270132695,2,3,"(+,-)",0.8991752691529142,True
+cluster,Southeast Asia,CAMBODIA,cluster_1,12,70,0.9645896845817549,0,0,"(+,+)",0.89840851009356,True
+cluster,Southeast Asia,LAO_PEOPLES_DEMOCRATIC_REPUBLIC,cluster_0,5,72,0.9781905662558057,2,3,"(+,-)",0.899435542397868,True
+cluster,Southeast Asia,LAO_PEOPLES_DEMOCRATIC_REPUBLIC,cluster_1,11,72,0.8664620501406987,2,3,"(+,-)",0.8992963090646463,True
+cluster,Southeast Asia,MALAYSIA,cluster_0,4,108,0.5633020811373387,2,2,"(+,+)",0.8994695498438852,False
+cluster,Southeast Asia,MALAYSIA,cluster_1,2,108,0.5962229848102774,2,2,"(+,+)",0.8997920115782282,False
+cluster,Southeast Asia,MALAYSIA,cluster_2,4,108,0.7533771467948032,1,0,"(+,+)",0.8987955729809012,False
+cluster,Southeast Asia,PHILIPPINES,cluster_0,8,48,0.9842171733992956,0,3,"(-,-)",0.8931236936202434,True
+cluster,Southeast Asia,PHILIPPINES,cluster_1,7,48,0.9923232902005834,2,3,"(+,-)",0.8786962146201288,True
+cluster,Southeast Asia,THAILAND,cluster_0,63,120,0.9492240016884419,2,1,"(+,-)",0.8746360870483472,True
+cluster,Southeast Asia,THAILAND,cluster_1,14,120,0.8514866970935873,2,3,"(+,-)",0.8997924162045818,True
+cluster,Southeast Asia,VIET_NAM,cluster_0,15,48,0.9794588921113413,0,1,"(+,+)",0.8994431445932695,True
+cluster,Southeast Asia,VIET_NAM,cluster_1,35,48,0.9972953108218169,0,0,"(+,+)",0.8833245440578976,True

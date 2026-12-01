@@ -149,7 +149,7 @@ def run(rds_path, alpha_delta=0.05, out_dir="delta_outputs"):
 
 
 # ==============================
-# Interactive entry point
+# Entry point
 # ==============================
 def main():
     print("=== ND Delta Test ===")

@@ -25,3 +25,16 @@ Time_series/
 # OS / editor
 .DS_Store
 .ipynb_checkpoints/
+
+# Local tooling / editor state
+.claude/
+*.code-workspace
+
+# Research figure OUTPUTS (the generator scripts in slide_assets/ are tracked;
+# their rendered PNGs and scratch geojson are not)
+slide_assets/*.png
+slide_assets/*.json
+slides_6_15/
+
+# Superseded method versions kept for provenance, not for use
+# (see legacy/README.md)

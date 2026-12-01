@@ -121,7 +121,7 @@ def compute_RDS_general(X_list, Y, dt, type_self):
 # ==============================
 # Bottom-up RDS
 # ==============================
-def compute_RDS_bottomup(X_list, Y, dt, type_self, k_min=10):  # change: replaces compute_RDS_fast (windowed T×T); now accumulates pairs one time point at a time
+def compute_RDS_bottomup(X_list, Y, dt, type_self, k_min=10):
     """
     Adds one time point at a time, computing only new pairs (k,j) and (j,k)
     for all j < k. Maintains running accumulators so each pair computed once.
@@ -298,7 +298,8 @@ def plot_regulation_curves(rds_path, pair_idx=0, out_dir=None):
 # ==============================
 # Pair worker (module-level so joblib can pickle it)
 # ==============================
-def _process_pair(y_norm, combo, target, dt, type_self, k_min):  # change: replaces _process_segment; each worker now handles one pair over the full series
+def _process_pair(y_norm, combo, target, dt, type_self, k_min):
+    """One worker handles one (drivers, target) pair over the full series."""
     X_list = [y_norm[:, c] for c in combo]
     Y = y_norm[:, target]
     return compute_RDS_bottomup(X_list, Y, dt, type_self, k_min)
@@ -308,8 +309,8 @@ def _process_pair(y_norm, combo, target, dt, type_self, k_min):  # change: repla
 # Run bottom-up over all pairs
 # ==============================
 
-def run_bottomup(y_norm, pairs, dt, type_self, k_min=10):  
-    # change: parallelizes over pairs instead of windows
+def run_bottomup(y_norm, pairs, dt, type_self, k_min=10):
+    """Run the bottom-up RDS for every pair, in parallel across pairs."""
     results = Parallel(n_jobs=-1, prefer="threads")(
         delayed(_process_pair)(y_norm, combo, target, dt, type_self, k_min)
         for combo, target in pairs
@@ -332,7 +333,7 @@ def run_bottomup(y_norm, pairs, dt, type_self, k_min=10):
 def run_inference(options_path, D, out_dir="inference_outputs",
                   target_only_idx=None, plot=True, k_min=10):
     data = np.load(options_path, allow_pickle=True)
-    y_norm        = data["y_norm"]   # change: reads y_norm + t_fit instead of y_total
+    y_norm        = data["y_norm"]
     t_fit         = data["t_fit"]
     num_component = int(data["num_component"])
     type_self     = data["type_self"]
@@ -340,7 +341,7 @@ def run_inference(options_path, D, out_dir="inference_outputs",
     thres_S       = float(data["thres_S"])
     thres_R       = float(data["thres_R"])
     thres_TRS     = float(data["thres_TRS"])
-    dt            = float(t_fit[1] - t_fit[0])   # change: dt derived from t_fit, not a fixed param
+    dt            = float(t_fit[1] - t_fit[0])   # taken from the fitted time grid, not a fixed parameter
 
     variables   = list(range(num_component))
     sign_combos = generate_sign_combinations(D)
@@ -374,7 +375,7 @@ def run_inference(options_path, D, out_dir="inference_outputs",
 
     os.makedirs(out_dir, exist_ok=True)
     save_path = os.path.join(out_dir, f"RDS_dim{D}.npz")
-    np.savez(  # change: saves t_fit + k_min; S_total_list third dim is now time steps not window index
+    np.savez(  # S_total_list's third axis is the time step k
         save_path,
         S_total_list=S_total_list, R_total_list=R_total_list,
         t_fit=t_fit, k_min=k_min,
